@@ -1,18 +1,19 @@
-#general sndbox for unwielding code 
+#general sandbox for unwielding code 
 
 #code for caclulating exit velocity of the earth and minimal orbital speed
-
 
 s = float(input("Input distance between spacecraft and planet surface in m:"))
 Grav_Const = 6.6743*10**(-11)
 Mass2 = float(input("Enter mass of spacecraft in kg:"))
 Radius_Spacecraft = float(input("Input radius of Spacecraft in m:"))
 Dist_excl_Planet = Radius_Spacecraft + s
+
 class class_Planet_Earth:
     Mass1 = (5.9722*10**24)
     Radius_astronomical_object = 6371000 #in meters, right now I'm using the average, but later on we could also code the oblate spheroid
 
 planet_earth = class_Planet_Earth
+
 
 def exit_velocity_calc(Grav_Const): #at the moment this if only for Earth
     import math
@@ -41,11 +42,19 @@ def minimal_orbital_speed_calc(Grav_Const,Dist_excl_Planet):
     return minimal_orbital_speed
 minimal_orbital_speed = minimal_orbital_speed_calc(Grav_Const,Dist_excl_Planet)
 
-def e_kin_calc(Mass2,v):
-    e_kin = 0.5*Mass2*v**2
-    return e_kin
+def E_kin_calc(Mass2,v):
+    E_kin = 0.5*Mass2*v**2
+    return E_kin
 
-e_kin = e_kin_calc(Mass2,v)
+E_kin = E_kin_calc(Mass2,v)
+
+dt = 0.01
+
+for n in range(100)
+    x = x + v * dt
+    v = v + v * a
+    a =
+
 
 
 

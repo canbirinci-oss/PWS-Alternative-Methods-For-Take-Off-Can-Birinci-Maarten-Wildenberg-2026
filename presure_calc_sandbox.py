@@ -1,5 +1,5 @@
 #for the pressure calculation function
-s = -50
+s = int(input("input height of spacecraft"))
   
 def TempGrad_calc(s): # The Temperature Gradient calculation function. 
     h = s * 0.001
@@ -24,7 +24,7 @@ def TempGrad_calc(s): # The Temperature Gradient calculation function.
         TempGrad = None
     return TempGrad
 
-
+TempGrad = TempGrad_calc(s)
 
 def Pressure_calc(TempGrad, s): # The Pressure calculation function.
     import math
@@ -40,7 +40,7 @@ def Pressure_calc(TempGrad, s): # The Pressure calculation function.
     else:
         Pressure = Pb*math.exp(((-G_nill)*M_nill*s)/(R_gas*TempGrad))
     return Pressure
-
+pressure = Pressure_calc(TempGrad, s)
 def alt_to_temp(s):
     h = s * 0.001
     if h > 100:
@@ -61,10 +61,11 @@ def alt_to_temp(s):
         T = 288 + h * -7
     else:
         T = 288
-    return(T)
+    return T
+T = alt_to_temp(s)
 
-
-def Air_Density_calc(T,Pressure):
-    rho = Pressure/(T*287.0500676) # 287.0500676 J/(kg*K) is the specific gas constant for dry air
+def Air_Density_calc(T,pressure):
+    rho = pressure/(T*287.0500676) # 287.0500676 J/(kg*K) is the specific gas constant for dry air
     return rho
-
+rho = Air_Density_calc(T,pressure)
+print(rho)
