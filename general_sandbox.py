@@ -48,12 +48,16 @@ def E_kin_calc(Mass2,v):
 
 E_kin = E_kin_calc(Mass2,v)
 
+def F_thrust_calc_Ekin(Mass2,E_kin,Mass_flow_rate): #this function is for calculating the Thrust of the rocket when the mass of the rocket changes during acceleration
+    
+    return F_thrust
+F_thrust =  
 dt = 0.01
 
-for n in range(100)
+for n in range(100):
     x = x + v * dt
     v = v + v * a
-    a =
+    a = 
 
 
 
