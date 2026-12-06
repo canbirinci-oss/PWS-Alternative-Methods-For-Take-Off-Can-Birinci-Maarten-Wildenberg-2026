@@ -4,9 +4,13 @@ import math
 
 #--values--
 t = 0               #time                               second
-s = 80000           #displacement                       meter
-v = 10               #velocity                           m/s
+s = 0           #vertical displacement              meter
+v = 0               #velocity                           m/s
 a = 0               #acceleration                       m/s^2
+W_output = 0
+W_input = 0
+v_exhaust = 2580
+mdot = 12890
 
 F_res = 0           #Resulting force                                            newton 
 F_grav = 0          #gravitational force                                        newton
@@ -16,9 +20,9 @@ refh = 0            #reference height of layer                                  
 refp = 101325       #reference pressure of layer                                Pascals
 
 #constants
-dt = 1                                          #change in time                          seconds
+dt = 1                                          #change in time                          seconds DO NOT CHANGE!!!
 
-G =  6.6743 * (10 ** -11)                            #Gravitational constant                  m^3/kg/s^2
+G = 6.6743 * (10 ** -11)                            #Gravitational constant                  m^3/kg/s^2
 
 
 R_universal = 8314.32                                       #universal gas constant                     J/(mol*K)
@@ -31,15 +35,24 @@ class Earth:
     m = 5.9722*10**24                               #mass of earth
     R = 6371000                                     #radius of earth
 
-class rocket:
-    m = 1000                                        #mass of rocket
-    C_D = 0.5                                       #drag coefficient of rocket
-    A = 10                                          #forward facing area of rocket m^2
+class rocket:                                   #values of saturn V
+    m = 2822171                                        #mass of rocket
+    m_fuel = 2424750                                   #mass of fuel at max capacity (kg)
+    m_fuel_1 = 1933500                                  #mass of fuel stage 1
+    m_fuel_2 = 450000                                  #mass of fuel stage 2
+    m_fuel_3 = 41250                                  #mass of fuel stage 3
+    v_exhaust = 3592.2222                               #exit velocity of exhaust
+    mdot = 3592                                         #fuel flowrate kg/s
+    dm = mdot * dt
+    C_D = 0.515                                        #drag coefficient of rocket
+    r = 5                                             #radius
+    A = ((r)**2)*0.5*math.pi                                          #forward facing area of rocket m^2
+m = rocket.m
 
 #functions
-def F_grav_calc():                                          #Gravitational force
+def F_grav_calc(m):                                          #Gravitational force
     r = Earth.R + s
-    F_grav = -1 * (G * rocket.m * Earth.m / (r ** 2))
+    F_grav = -1 * (G * m * Earth.m / (r ** 2))
     return F_grav
 
 def E_kin_calc():                                           #Kinetic Energy
@@ -49,8 +62,8 @@ def E_kin_calc():                                           #Kinetic Energy
 def alt_to_p():                                             #Calculating the air pressure
     h = s * 0.001                                           #Convert altitude (meters) to altitude (kilometers)
 
-    if h <=84.852 and h > 0:                   #temeperature gradient and reference values according to ISA Standard atmosphere 1976
-        if h <= 84.852 and h >= 71.000:         #6
+    if h <=86.000 and h > 0:                   #temeperature gradient and reference values according to ISA Standard atmosphere 1976
+        if h <= 86.000 and h >= 71.000:         #6
             temp_grad = -2.0
             refTemp = 214.65
             refh = 71.000
@@ -91,47 +104,89 @@ def alt_to_p():                                             #Calculating the air
         if temp_grad != 0: 
             p = refp*((refTemp / (refTemp + temp_grad * (h - refh))) ** (g_km * M_nill / (R_universal * temp_grad)))
         else:
-            p = refp*math.exp(((-g_km) * M_nill * (h - refh)) / (R_universal * 288))
+            p = refp*math.exp(((-g_km) * M_nill * (h - refh)) / (R_universal * refTemp))
     else:
-        p = 0
-
+        p = 0 
     return p
 
 def alt_to_T():                                             #temperature according to altitude
     h = s * 0.001
-    if h > 100:
+    if h > 86:
         T = 0
-    elif h < 100 and h >= 90:
+    elif h < 86 and h >= 71:
         T = 183 + ((h - 90) * 4.5)
-    elif h < 90 and h >= 80:
+    elif h < 71 and h >= 51:
         T = 183
-    elif h < 80 and h >= 56:
+    elif h < 51 and h >= 47:
         T = 268 + ((h - 56) * -3.54)
-    elif h < 56 and h >= 50:
+    elif h < 47 and h >= 32:
         T = 268
-    elif h < 50 and h >= 20:
+    elif h < 32 and h >= 20:
         T = 218 + ((h - 20) * 1.67)
-    elif h < 20 and h >= 10:
+    elif h < 20 and h >= 11:
         T = 218
-    elif h < 10 and h >= 0:
+    elif h < 11 and h >= 0:
         T = 288 + h * -7
     else:
         T = 288
 
     return T
 
-#simulation
-x = []
-y = []
+def exit_velocity_calc(G): #at the moment this if only for Earth
+    import math
+    Mass1 = Earth.m
+    Radius_astronomical_object = Earth.R
+    exit_velocity = math.sqrt((2*G*Mass1)/Radius_astronomical_object)
+    return exit_velocity
+exit_velocity = exit_velocity_calc(G)
 
-for n in range(100):
-    F_grav = F_grav_calc()
+#simulation
+x1 = []
+y1 = []
+x2 = []
+y2 = []
+
+m = rocket.m
+
+while s < 100000:
+    F_grav = F_grav_calc(m)
     p = alt_to_p()
     T = alt_to_T()
-    Density = p / (R_specific * T)
-    F_drag = -0.5 * Density * (v**2) * rocket.C_D * rocket.A
-    F_res = F_grav + F_drag
-    a = F_res / rocket.m
+
+    if m > (rocket.m - rocket.m_fuel):
+        m = m - rocket.dm
+        F_thrust = v_exhaust * mdot 
+    else:
+        m = (rocket.m - rocket.m_fuel)
+        F_thrust = v_exhaust * mdot
+
+    if m >= rocket.m -rocket.m_fuel_1: #stage 1
+        v_exhaust = 2580
+        mdot = 12890
+    elif m >= rocket.m - rocket.m_fuel_1 - rocket.m_fuel_2 and m <= rocket.m - rocket.m_fuel_1: #stage 2
+        v_exhaust = 4130
+        mdot = 1250
+    elif m >= rocket.m - rocket.m_fuel and m <= rocket.m - rocket.m_fuel_1 - rocket.m_fuel_2: #stage 3
+        v_exhaust = 4130
+        mdot = 250
+    elif m == rocket.m - rocket.m_fuel:
+        v_exhaust = 0
+        mdot = 0
+
+    if s < 86000 and s >= 0:
+        Density = p / (R_specific * T)
+        drag = 0.5 * Density * (v**2) * rocket.C_D * rocket.A
+    else: drag = 0
+
+    if v > 0: #make drag multidirectional
+        F_drag = -1 * drag
+    elif v < 0:
+        F_drag = drag
+    if v == 0:
+        F_drag = 0
+            
+    F_res = F_grav + F_drag + F_thrust
+    a = F_res / m
     v = v + a * dt
     s = s + v * dt
     if s < 0:
@@ -141,15 +196,25 @@ for n in range(100):
 
     E_kin = E_kin_calc()
 
-    x.append(t)
-    y.append(v)
-    
+    W_output = W_output + (F_res * s)
+    W_input = W_input + (F_thrust * s)
 
-plt.plot(x, y)
-plt.xlabel('x-axis')
-plt.ylabel('y-axis')
+    x1.append(t)
+    y1.append(s)
+    x2.append(t)
+    y2.append(s)
 
-plt.title('graph')
+P_output = W_output / t
+P_input = W_input / t
+efficiency = P_output / P_input
+
+
+plt.plot(x1,y1)         #blue
+#plt.plot(x2,y2)         #red
+plt.xlabel('time (s)')
+plt.ylabel('displacement (m)')
+
+plt.title('vertical displacement over time')
 
 plt.show()
 
